@@ -25,3 +25,27 @@ jobs:
           name: DIVINE-FOCUS-v1.0.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.0'
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DIVINE-FOCUS-v1.0.0
+      - name: Verify and publish debug package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mv app-debug.apk DIVINE-FOCUS-v1.0.0.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --verbose DIVINE-FOCUS-v1.0.0.apk
+          sha256sum DIVINE-FOCUS-v1.0.0.apk > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title 'DIVINE FOCUS v1.0.0' \
+            --notes 'Made by Naitik Singh. Android 10+ debug build for testing. Check SHA256SUMS and the README before installing. Automated tests and lint passed. Physical device behavior, Reels detection, VoIP and YouTube playback still need verification. Different debug builds may use different signing keys.' \
+            DIVINE-FOCUS-v1.0.0.apk SHA256SUMS
