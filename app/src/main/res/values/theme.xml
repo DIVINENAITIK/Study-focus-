@@ -1,0 +1,8 @@
+<resources>
+<string name="disclosure">During focus, checks app identifiers and selected Reels view IDs locally to return you to study. No messages, screen recordings or uploads. Disable at any time.</string>
+<style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+<item name="android:windowBackground">@drawable/splash</item>
+<item name="android:fontFamily">sans</item>
+<item name="android:navigationBarColor">#000000</item>
+</style>
+</resources>
