@@ -65,6 +65,25 @@ class AndroidTest {
         assertNull(videoId("https://youtube.com/shorts/abcdEFGh_12"))
         assertNull(videoId("https://example.org/watch?v=abcdEFGh_12"))
     }
+    @Test fun foregroundServiceRestoresAndCompletes() {
+        val dao = Journal.db(c).records()
+        val old = Session(32,c.boot(),"Maths",60000,0,"Timer","Study",tick()-70000)
+        runBlocking { dao.set(Active(session=old)) }
+        val service = Robolectric.buildService(ClockService::class.java).create()
+        service.get().onStartCommand(null,0,1)
+        val main = Shadows.shadowOf(android.os.Looper.getMainLooper())
+        for (i in 1..200) {
+            main.idle()
+            if (runBlocking { dao.active().first() == null }) break
+            Thread.sleep(10)
+        }
+        main.idle()
+        val history = runBlocking { dao.history().first() }
+        assertEquals(60000L,history.single().ms)
+        assertTrue(history.single().complete)
+        assertNull(runBlocking { dao.active().first() })
+        service.destroy()
+    }
     @Test fun activityStarts() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup()
         assertFalse(activity.get().isFinishing)

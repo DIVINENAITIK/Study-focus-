@@ -36,7 +36,7 @@ class Reminder : BroadcastReceiver() {
                 val plans = dao.plans().first()
                 val id = intent.getIntExtra("id",0)
                 if (id == 0) {
-                    if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+                    if (intent.action == Intent.ACTION_BOOT_COMPLETED && dao.active().first()?.session?.boot != c.boot()) {
                         dao.clear()
                         c.quiet(false)
                     }

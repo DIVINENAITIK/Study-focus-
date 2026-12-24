@@ -121,6 +121,7 @@ class ClockService : Service() {
             val id = intent.getIntExtra("id",0)
             alerts().cancel(id)
             val plan = dao.plans().first().find { it.id == id && it.enabled }
+            if (plan != null) alarms().cancel(reminderIntent(this@ClockService,plan,"later"))
             val p = prefs.data.first()
             dispatch("start",plan?.let {
                 Session(System.currentTimeMillis(),boot(),it.subject,it.minutes*60000L,it.rest*60000L,
@@ -144,20 +145,27 @@ class ClockService : Service() {
             val old = s
             var message: String? = null
             db.withTransaction {
-                if (old != null) {
-                    val done = old.done(now)
-                    if (done || action == "stop") {
-                        if (!old.onBreak) dao.log(Entry(old.id + old.round,old.subject,
-                            System.currentTimeMillis(),if (done) old.limit else old.elapsed(now),
-                            done || old.limit == 0L,old.attempts))
-                        s = if (done) old.next(now) else null
-                        if (done) message = if (old.onBreak) "Break complete" else "Study complete"
+                while (s?.done(now) == true) {
+                    val finished = requireNotNull(s)
+                    val boundary = finished.deadline()
+                    if (!finished.onBreak) dao.log(Entry(finished.id + finished.round,finished.subject,
+                        System.currentTimeMillis() - (now - boundary),finished.limit,true,finished.attempts))
+                    message = if (finished.onBreak) "Break complete" else "Study complete"
+                    s = finished.next(boundary)
+                }
+                val phase = s
+                if (phase != null) {
+                    if (action == "stop") {
+                        if (!phase.onBreak && phase.elapsed(now) > 0) dao.log(Entry(phase.id + phase.round,
+                            phase.subject,System.currentTimeMillis(),phase.elapsed(now),
+                            phase.limit == 0L,phase.attempts))
+                        s = null
                     } else s = when (action) {
-                        "pause" -> old.change(now,Pause.USER)
-                        "resume" -> old.change(now,if (cellular || internetCall) Pause.CALL else Pause.NONE)
-                        "phone" -> old.phone(now,cellular || internetCall)
-                        "attempt" -> old.copy(attempts = old.attempts + 1)
-                        else -> old
+                        "pause" -> phase.change(now,Pause.USER)
+                        "resume" -> phase.change(now,if (cellular || internetCall) Pause.CALL else Pause.NONE)
+                        "phone" -> phase.phone(now,cellular || internetCall)
+                        "attempt" -> phase.copy(attempts = phase.attempts + 1)
+                        else -> phase
                     }
                 }
                 s?.let { dao.set(Active(session = it)) } ?: dao.clear()
@@ -165,8 +173,8 @@ class ClockService : Service() {
             wake?.cancel()
             alarms().cancel(alarm())
             val current = s
-            if (old?.dnd == true || current?.dnd == true) {
-                val enable = current?.running == true && !current.onBreak
+            if (old?.dnd == true || current?.dnd == true || current == null) {
+                val enable = current?.dnd == true && current.running && !current.onBreak
                 if (!quiet(enable) && enable) post(16,note("DND unavailable","Check notification policy access."))
             }
             message?.let { post(12,note(it,old?.subject.orEmpty())) }
@@ -176,7 +184,7 @@ class ClockService : Service() {
             } else {
                 val remaining = current.left(tick())
                 if (current.running && current.limit > 0) {
-                    alarms().at(AlarmManager.ELAPSED_REALTIME_WAKEUP,tick()+remaining,alarm())
+                    alarms().at(AlarmManager.ELAPSED_REALTIME_WAKEUP,current.deadline(),alarm())
                     wake = scope.launch { delay(remaining); dispatch("expire") }
                 }
                 show(current)

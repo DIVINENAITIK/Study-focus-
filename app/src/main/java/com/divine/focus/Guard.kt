@@ -36,6 +36,7 @@ class Guard : AccessibilityService() {
     private var options: Preferences? = null
     private var selected = emptySet<String>()
     private var last = -5000L
+    private var profileApps: List<String>? = null
 
     override fun onServiceConnected() {
         scope.launch {
@@ -43,10 +44,16 @@ class Guard : AccessibilityService() {
                 .collectLatest { (s,p) ->
                     active = s
                     options = p
-                    val names = p.list("block" + s?.profile)
+                    val names = if (s?.restrict(tick()) == true) p.list("block" + s.profile) else emptyList()
+                    if (names == profileApps) return@collectLatest
                     selected = if (s == null || names.isEmpty()) emptySet() else withContext(Dispatchers.IO) {
                         safeApps().map { it.packageName }.intersect(names.toSet())
                     }
+                    serviceInfo?.let { info ->
+                        info.packageNames = selected.ifEmpty { setOf(packageName) }.toTypedArray()
+                        serviceInfo = info
+                    }
+                    profileApps = names
                 }
         }
     }

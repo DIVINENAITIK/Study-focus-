@@ -45,8 +45,8 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); navigate(intent) }
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         navigate(intent)
         setContent {
@@ -64,7 +64,8 @@ class MainActivity : ComponentActivity() {
                     if (!onboard && route < 5) NavigationBar {
                         tabs.forEachIndexed { i,label ->
                             NavigationBarItem(route == i,{ editing = 0; route = i },
-                                icon={ Text(listOf("⌂","◎","▦","▥","⚙")[i],fontSize=24.sp) },
+                                icon={ Icon(painterResource(listOf(R.drawable.home,R.drawable.timer,
+                                    R.drawable.schedule,R.drawable.stats,R.drawable.settings)[i]),null) },
                                 label={ Text(label,fontSize=10.sp,maxLines=1) })
                         }
                     }
@@ -98,7 +99,10 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         lifecycleScope.launch {
             val active = Journal.db(applicationContext).records().active().first()
-            if (!isFinishing && !isDestroyed && active != null) command(this@MainActivity,"restore")
+            if (!isFinishing && !isDestroyed) {
+                if (active != null) command(this@MainActivity,"restore")
+                else if (alerts().isNotificationPolicyAccessGranted) quiet(false)
+            }
         }
     }
 }

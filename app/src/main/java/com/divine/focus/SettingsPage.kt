@@ -59,7 +59,7 @@ fun Context.settings(action: String,data: Uri? = null) {
         listOf("subjects" to "Subjects, comma separated","goal" to "Daily goal in minutes",
             "Boards" to "Boards · YYYY-MM-DD","MHT CET" to "MHT CET · YYYY-MM-DD",
             "api" to "Optional YouTube Data API key").forEach { (key,label) ->
-            var input by rememberSaveable { mutableStateOf(p.value(key,when (key) {
+            var input by remember { mutableStateOf(p.value(key,when (key) {
                 "subjects" -> p.subjects().joinToString(", ")
                 "goal" -> "180"
                 else -> ""

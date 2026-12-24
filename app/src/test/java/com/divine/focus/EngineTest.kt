@@ -41,6 +41,13 @@ class EngineTest {
         assertFalse(focus.change(2000,Pause.USER).restrict(2100))
         assertFalse(focus.phone(2000,true).restrict(2100))
     }
+    @Test fun delayedWakePreservesBoundaries() {
+        val rest = focus.next(focus.deadline())!!
+        assertEquals(2000L,rest.left(64000))
+        val next = rest.next(rest.deadline())!!
+        assertEquals(56000L,next.left(70000))
+        assertEquals(62000L,focus.change(2000,Pause.USER).change(3000,Pause.NONE).deadline())
+    }
     @Test fun stopwatchDoesNotExpire() {
         val watch = focus.copy(length=0)
         assertFalse(watch.done(86401000))

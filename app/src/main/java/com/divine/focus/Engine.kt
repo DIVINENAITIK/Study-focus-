@@ -37,6 +37,8 @@ data class Session(
         !busy && pause == Pause.CALL -> change(now, Pause.NONE)
         else -> this
     }
+    // A delayed wakeup must not extend the following break or focus round.
+    fun deadline() = anchor + (limit - bank).coerceAtLeast(0)
     fun next(now: Long): Session? {
         val fresh = copy(anchor = now, bank = 0, attempts = 0, pause = Pause.NONE)
         return when {

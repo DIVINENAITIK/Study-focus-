@@ -1,5 +1,6 @@
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
  android:accessibilityEventTypes="typeWindowStateChanged|typeViewSelected|typeViewClicked"
+ android:packageNames="com.divine.focus"
  android:accessibilityFeedbackType="feedbackGeneric" android:notificationTimeout="70"
  android:accessibilityFlags="flagReportViewIds" android:canRetrieveWindowContent="true"
  android:description="@string/disclosure"/>
